@@ -14,7 +14,7 @@ Tugasnya adalah memberi peringkat resep yang mungkin sesuai. Masukannya dapat be
 
 ### 3. Tampilan saat keyakinan model rendah
 
-Jangan menampilkan skor seolah-olah pasti. Tampilkan pesan bahwa rekomendasi belum cukup meyakinkan dan biarkan pengguna menjelajahi semua resep melalui pencarian atau filter kategori, daerah asal, waktu memasak, dan kesulitan.
+Jika AI belum yakin dengan rekomendasinya, aplikasi akan memberi tahu pengguna bahwa rekomendasi belum cukup meyakinkan. Pengguna tetap bisa mencari dan memilih resep sendiri melalui filter kategori, daerah asal, waktu memasak, atau tingkat kesulitan.
 
 ## Bagian 2 — AI Services dan APIs
 
