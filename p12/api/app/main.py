@@ -6,16 +6,16 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import Matkul
-from app.pos import router as pos_router
+from app.recipes import router as recipes_router
 
-app = FastAPI(title="API KRS dengan PostgreSQL", version="1.0.0")
+app = FastAPI(title="API KRS dan Resep Nusantara", version="1.0.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:3000"],
     allow_methods=["*"],
     allow_headers=["*"],
 )
-app.include_router(pos_router)
+app.include_router(recipes_router)
 
 
 class MatkulIn(BaseModel):

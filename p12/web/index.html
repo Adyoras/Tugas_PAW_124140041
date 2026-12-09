@@ -3,17 +3,17 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Oda-Ading | Mini POS</title>
+    <title>Resep Nusantara | Koleksi</title>
     <link rel="stylesheet" href="style.css" />
     <script src="app.js" defer></script>
-  </head>
-  <body>
+ </head> </head>
+</title>  <body>
     <main class="page">
       <header class="topbar">
         <div>
-          <p class="eyebrow">TOKO ODA-ADING</p>
-          <h1>Daftar Barang</h1>
-          <p class="subtitle">Kelola kategori, harga, dan stok dari API.</p>
+          <p class="eyebrow">KOLEKSI KULINER INDONESIA</p>
+          <h1>Resep Masakan Nusantara</h1>
+          <p class="subtitle">Jelajahi resep, daerah asal, waktu memasak, dan tingkat kesulitannya.</p>
         </div>
         <span id="api-status" class="status">Menghubungkan ke API…</span>
       </header>
@@ -24,59 +24,82 @@
         <h2>Tambah kategori</h2>
         <form id="category-form" class="inline-form">
           <label>Nama kategori
-            <input name="nama" required minlength="2" maxlength="80" placeholder="Contoh: Minuman" />
-          </label>
-          <label>Keterangan
-            <input name="deskripsi" maxlength="500" placeholder="Opsional" />
+            <input name="nama" required minlength="2" maxlength="80" placeholder="Contoh: Minuman Tradisional" />
           </label>
           <button type="submit">Simpan kategori</button>
         </form>
       </section>
 
       <section class="card">
-        <h2>Tambah barang</h2>
-        <form id="item-form" class="item-form">
-          <label>Kode
-            <input name="kode" required pattern="ODA-[0-9]{3}" placeholder="ODA-001" />
-          </label>
-          <label>Nama barang
-            <input name="nama" required minlength="2" maxlength="120" placeholder="Es Kopi Susu" />
+        <h2>Tambah resep</h2>
+        <form id="recipe-form" class="recipe-form">
+          <label>Judul resep
+            <input name="judul" required minlength="3" maxlength="120" placeholder="Contoh: Rendang" />
           </label>
           <label>Kategori
             <select name="kategori_id" id="category-select" required>
               <option value="">Pilih kategori</option>
             </select>
           </label>
-          <label>Harga (Rp)
-            <input name="harga" required type="number" min="0" step="0.01" placeholder="18000" />
+          <label>Daerah asal
+            <input name="daerahAsal" required minlength="2" maxlength="80" placeholder="Contoh: Sumatera Barat" />
           </label>
-          <label>Stok
-            <input name="stok" required type="number" min="0" step="1" value="0" />
+          <label>Waktu memasak (menit)
+            <input name="waktuMasak" required type="number" min="1" max="1440" step="1" placeholder="60" />
           </label>
-          <label class="wide">Keterangan
-            <input name="deskripsi" maxlength="1000" placeholder="Opsional" />
+          <label>Tingkat kesulitan
+            <select name="tingkatKesulitan" required>
+              <option value="Mudah">Mudah</option>
+              <option value="Sedang" selected>Sedang</option>
+              <option value="Sulit">Sulit</option>
+            </select>
           </label>
-          <button type="submit">Simpan barang</button>
+          <button type="submit">Simpan resep</button>
         </form>
       </section>
 
       <section class="card">
         <div class="section-heading">
           <div>
-            <h2>Barang toko</h2>
-            <p class="subtitle">Data dimuat dari PostgreSQL melalui FastAPI.</p>
+            <h2>Koleksi resep</h2>
+            <p id="recipe-count" class="subtitle">Memuat resep…</p>
+            <div id="category-stats" class="category-stats" aria-label="Jumlah resep per kategori"></div>
           </div>
           <button id="refresh-button" class="secondary" type="button">Muat ulang</button>
         </div>
+        <form id="filter-form" class="filter-form">
+          <label>Cari judul
+            <input id="search-input" type="search" placeholder="Cari resep…" />
+          </label>
+          <label>Kategori
+            <select id="category-filter"><option value="">Semua kategori</option></select>
+          </label>
+          <label>Tingkat kesulitan
+            <select id="difficulty-filter">
+              <option value="">Semua tingkat</option>
+              <option value="Mudah">Mudah</option>
+              <option value="Sedang">Sedang</option>
+              <option value="Sulit">Sulit</option>
+            </select>
+          </label>
+        </form>
         <div class="table-wrap">
           <table>
             <thead>
-              <tr><th>Kode</th><th>Nama</th><th>Kategori</th><th>Harga</th><th>Stok</th><th>Aksi</th></tr>
+              <tr><th>Judul</th><th>Kategori</th><th>Daerah asal</th><th>Waktu</th><th>Kesulitan</th><th>Aksi</th></tr>
             </thead>
-            <tbody id="item-list"></tbody>
+            <tbody id="recipe-list"></tbody>
           </table>
         </div>
-        <p id="empty-state" class="empty" hidden>Belum ada barang. Tambahkan barang lewat formulir di atas.</p>
+        <p id="empty-state" class="empty" hidden>Belum ada resep yang cocok dengan pencarian ini.</p>
+      </section>
+
+      <section id="detail-card" class="card" hidden aria-live="polite">
+        <div class="section-heading">
+          <h2 id="detail-title">Detail resep</h2>
+          <button id="close-detail" class="secondary" type="button">Tutup</button>
+        </div>
+        <dl id="recipe-details" class="recipe-details"></dl>
       </section>
     </main>
   </body>

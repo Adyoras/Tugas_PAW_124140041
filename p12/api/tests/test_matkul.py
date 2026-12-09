@@ -6,7 +6,7 @@ from sqlalchemy.pool import StaticPool
 
 from app.database import Base, get_db
 from app.main import app
-from app.models import Matkul
+from app.models import KategoriResep, Matkul, Resep
 
 engine = create_engine(
     "sqlite://",
@@ -21,6 +21,20 @@ def database():
     Base.metadata.create_all(engine)
     with TestSession() as session:
         session.add(Matkul(kode="IF25-22014", nama="Pengembangan Aplikasi Web", sks=3))
+        utama = KategoriResep(id=1, nama="Makanan Utama")
+        kudapan = KategoriResep(id=2, nama="Kudapan")
+        session.add_all([utama, kudapan])
+        session.flush()
+        session.add_all([
+            Resep(
+                judul="Rendang", kategori_id=utama.id, daerah_asal="Sumatera Selatan",
+                waktu_masak=320, tingkat_kesulitan="Sulit",
+            ),
+            Resep(
+                judul="Pempek", kategori_id=kudapan.id, daerah_asal="Sumatera Barat",
+                waktu_masak=60, tingkat_kesulitan="Sedang",
+            ),
+        ])
         session.commit()
 
     def override_get_db():
@@ -60,47 +74,51 @@ def test_update_and_delete_matkul_return_404_when_missing():
     assert client.delete("/matkul/IF25-22014").status_code == 404
 
 
-def test_pos_category_and_item_crud():
+def test_recipe_categories_and_crud():
     client = TestClient(app)
-    category_response = client.post("/categories", json={"nama": "Minuman"})
-    assert category_response.status_code == 201
-    category_id = category_response.json()["id"]
-    assert len(client.get("/categories").json()) == 1
+    categories = client.get("/categories").json()
+    assert [category["nama"] for category in categories] == ["Kudapan", "Makanan Utama"]
+    assert client.post("/categories", json={"nama": "Kudapan"}).status_code == 409
+
+    recipes = client.get("/recipes").json()
+    assert {recipe["judul"] for recipe in recipes} == {"Pempek", "Rendang"}
+    assert [recipe["judul"] for recipe in client.get("/recipes?kategori_id=2").json()] == ["Pempek"]
+    assert [recipe["judul"] for recipe in client.get("/recipes?tingkat_kesulitan=Sulit").json()] == ["Rendang"]
+    assert [recipe["judul"] for recipe in client.get("/recipes?q=empe").json()] == ["Pempek"]
 
     payload = {
-        "kode": "ODA-001",
-        "nama": "Es Kopi Susu",
-        "kategori_id": category_id,
-        "harga": "18000.00",
-        "stok": 12,
-        "deskripsi": "Kopi susu dingin",
+        "judul": "Gulai Ikan Patin",
+        "kategori_id": 1,
+        "daerahAsal": "Jambi",
+        "waktuMasak": 60,
+        "tingkatKesulitan": "Sedang",
     }
-    created = client.post("/items", json=payload)
+    created = client.post("/recipes", json=payload)
     assert created.status_code == 201
-    item_id = created.json()["id"]
-    assert client.get("/items").status_code == 200
-    assert client.get(f"/items/{item_id}").json()["kode"] == "ODA-001"
+    recipe_id = created.json()["id"]
+    assert created.json()["kategori"] == "Makanan Utama"
+    assert client.get(f"/recipes/{recipe_id}").json()["judul"] == "Gulai Ikan Patin"
 
-    updated_payload = {**payload, "nama": "Es Kopi Gula Aren", "harga": "20000.00"}
-    assert client.put(f"/items/{item_id}", json=updated_payload).status_code == 200
-    assert client.get(f"/items/{item_id}").json()["nama"] == "Es Kopi Gula Aren"
-    assert client.delete(f"/items/{item_id}").status_code == 204
-    assert client.get(f"/items/{item_id}").status_code == 404
-    assert client.put("/items/999", json=payload).status_code == 404
-    assert client.delete("/items/999").status_code == 404
+    updated_payload = {**payload, "judul": "Gulai Patin Tempoyak", "kategori_id": 2}
+    updated = client.put(f"/recipes/{recipe_id}", json=updated_payload)
+    assert updated.status_code == 200
+    assert updated.json()["kategori"] == "Kudapan"
+    assert client.get(f"/recipes/{recipe_id}").json()["judul"] == "Gulai Patin Tempoyak"
+    assert client.delete(f"/recipes/{recipe_id}").status_code == 204
+    assert client.get(f"/recipes/{recipe_id}").status_code == 404
+    assert client.put("/recipes/999", json=payload).status_code == 404
+    assert client.delete("/recipes/999").status_code == 404
 
 
-def test_pos_validation_and_conflicts():
+def test_recipe_validation_and_missing_category():
     client = TestClient(app)
-    category = client.post("/categories", json={"nama": "Makanan"}).json()
     payload = {
-        "kode": "ODA-002",
-        "nama": "Roti Bakar",
-        "kategori_id": category["id"],
-        "harga": "12000",
-        "stok": 5,
+        "judul": "Sate Nusantara",
+        "kategori_id": 1,
+        "daerahAsal": "Jawa",
+        "waktuMasak": 45,
+        "tingkatKesulitan": "Sedang",
     }
-    assert client.post("/items", json={**payload, "harga": "-1"}).status_code == 422
-    assert client.post("/items", json={**payload, "kategori_id": 999}).status_code == 404
-    assert client.post("/items", json=payload).status_code == 201
-    assert client.post("/items", json=payload).status_code == 409
+    assert client.post("/recipes", json={**payload, "waktuMasak": 0}).status_code == 422
+    assert client.post("/recipes", json={**payload, "tingkatKesulitan": "Ekstrem"}).status_code == 422
+    assert client.post("/recipes", json={**payload, "kategori_id": 999}).status_code == 404

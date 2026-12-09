@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from datetime import datetime
-from decimal import Decimal
 
 from sqlalchemy import (
     Boolean,
@@ -9,10 +8,8 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Integer,
-    Numeric,
     String,
     Text,
-    UniqueConstraint,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -41,30 +38,30 @@ class UmpanBalik(Base):
     dibuat_pada: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
 
-class Kategori(Base):
-    __tablename__ = "kategori"
+class KategoriResep(Base):
+    __tablename__ = "kategori_resep"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     nama: Mapped[str] = mapped_column(String(80), unique=True, nullable=False)
-    deskripsi: Mapped[str | None] = mapped_column(Text, nullable=True)
-    items: Mapped[list[Item]] = relationship(back_populates="kategori", passive_deletes=True)
+    resep: Mapped[list[Resep]] = relationship(back_populates="kategori", passive_deletes=True)
 
 
-class Item(Base):
-    __tablename__ = "item"
+class Resep(Base):
+    __tablename__ = "resep"
     __table_args__ = (
-        CheckConstraint("harga >= 0", name="ck_item_harga_nonnegative"),
-        CheckConstraint("stok >= 0", name="ck_item_stok_nonnegative"),
-        UniqueConstraint("kode", name="uq_item_kode"),
+        CheckConstraint("waktu_masak > 0", name="ck_resep_waktu_masak_positive"),
+        CheckConstraint(
+            "tingkat_kesulitan IN ('Mudah', 'Sedang', 'Sulit')",
+            name="ck_resep_tingkat_kesulitan",
+        ),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    kode: Mapped[str] = mapped_column(String(20), nullable=False)
-    nama: Mapped[str] = mapped_column(String(120), nullable=False)
+    judul: Mapped[str] = mapped_column(String(120), nullable=False)
     kategori_id: Mapped[int] = mapped_column(
-        ForeignKey("kategori.id", ondelete="RESTRICT"), nullable=False
+        ForeignKey("kategori_resep.id", ondelete="RESTRICT"), nullable=False, index=True
     )
-    harga: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
-    stok: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
-    deskripsi: Mapped[str | None] = mapped_column(Text, nullable=True)
-    kategori: Mapped[Kategori] = relationship(back_populates="items")
+    daerah_asal: Mapped[str] = mapped_column(String(80), nullable=False)
+    waktu_masak: Mapped[int] = mapped_column(Integer, nullable=False)
+    tingkat_kesulitan: Mapped[str] = mapped_column(String(20), nullable=False)
+    kategori: Mapped[KategoriResep] = relationship(back_populates="resep")

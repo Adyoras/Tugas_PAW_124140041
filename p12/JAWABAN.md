@@ -1,6 +1,6 @@
 # Jawaban Tugas Praktikum Minggu 12
 
-NIM saya `124140041`. Untuk studi kasus Bagian 4 saya lanjutkan tema **Oda-Ading Mini POS** dari proyek Pertemuan 1.
+NIM saya `124140041`. Untuk studi kasus Bagian 4 saya memakai proyek UTS **Resep Masakan Nusantara**: [Adyoras/uts-paw](https://github.com/Adyoras/uts-paw).
 
 ## Bagian 1 — Basis data dan PostgreSQL
 
@@ -93,41 +93,43 @@ Migrasi berikutnya menambahkan kolom nullable `deskripsi` dan tabel umpan balik.
 
 ### 4. Data setelah server dimulai ulang
 
-Saya menguji persistensi memakai PostgreSQL 17.12 lokal. Setelah migrasi diterapkan dan item `ODA-001` tersedia, saya mengambil respons `GET /items` dari `/docs`, menghentikan lalu menjalankan kembali proses API, dan mengulang request. Respons sesudah restart tetap memuat `ODA-001`, sehingga data terbukti tersimpan di PostgreSQL, bukan hanya di memori proses API.
+Saya mengirim `POST /matkul` dengan kode `IF25-99991`, lalu menghentikan dan menjalankan ulang API pada PostgreSQL yang sama. Sesudah restart, `GET /matkul` tetap menampilkan kode tersebut. Ini membuktikan perubahan yang di-commit tersimpan di database, bukan di memori proses.
 
-## Bagian 4 — Studi kasus Oda-Ading Mini POS
+## Bagian 4 — Studi kasus UTS Resep Masakan Nusantara
 
-### 1. Tabel kategori dan item
+### 1. Tabel kategori dan resep
 
-Tema yang saya pakai adalah Mini POS toko Oda-Ading. Tabel `kategori` menyimpan nama kategori yang unik. Tabel `item` menyimpan kode unik, nama barang, harga, stok, keterangan, dan `kategori_id` sebagai foreign key. Harga dan stok tidak boleh negatif; kategori yang masih dipakai barang tidak bisa dihapus.
+Saya memakai tema dan bentuk data dari repo UTS. Data resep memuat `judul`, `kategori`, `daerahAsal`, `waktuMasak`, dan `tingkatKesulitan`, seperti pada [app/public/data/koleksi.json](https://github.com/Adyoras/uts-paw/blob/main/app/public/data/koleksi.json). Saya memisahkan kategori ke tabel `kategori_resep` agar satu kategori dapat dipakai banyak resep. Tabel `resep` menyimpan foreign key `kategori_id`, waktu memasak positif, dan tingkat kesulitan yang dibatasi menjadi Mudah, Sedang, atau Sulit.
 
 ```text
-kategori (1) ---< (banyak) item
-kategori.id  PK     item.kategori_id  FK
+kategori_resep (1) ---< (banyak) resep
+kategori_resep.id PK       resep.kategori_id FK
 ```
+
+Migrasi `20261211_03_resep_nusantara.py` menambahkan tabel tersebut dan mengisi 10 data awal yang diambil dari koleksi UTS: Pempek, Rendang, Tekwan, Gulai Ikan Patin, Ayam Pop, Seruit, Tempoyak Ikan Patin, Mie Aceh, Soto Medan, dan Bika Ambon.
 
 ### 2. Endpoint API
 
-API POS dibuat dengan FastAPI dan SQLAlchemy. Data disimpan ke database dan perubahan ditangani dengan commit.
+API menggunakan FastAPI dan SQLAlchemy. Perubahan disimpan dengan commit. Daftar resep bisa dicari berdasarkan judul serta difilter menurut kategori atau tingkat kesulitan.
 
 | Endpoint | Fungsi | Status utama |
 |---|---|---|
-| `GET /categories` | Daftar kategori | 200 |
+| `GET /categories` | Daftar kategori resep | 200 |
 | `POST /categories` | Tambah kategori | 201, 409 jika nama duplikat |
-| `GET /items` | Daftar barang | 200 |
-| `GET /items/{id}` | Detail barang | 200 atau 404 |
-| `POST /items` | Tambah barang | 201, 409 jika kode duplikat |
-| `PUT /items/{id}` | Ubah barang | 200 atau 404 |
-| `DELETE /items/{id}` | Hapus barang | 204 atau 404 |
+| `GET /recipes` | Daftar, cari, dan filter resep | 200 |
+| `GET /recipes/{id}` | Detail resep | 200 atau 404 |
+| `POST /recipes` | Tambah resep | 201, 404 jika kategori tidak ada |
+| `PUT /recipes/{id}` | Ubah resep | 200 atau 404 |
+| `DELETE /recipes/{id}` | Hapus resep | 204 atau 404 |
 
 ### 3. Website memakai `fetch`
 
-Halaman web Oda-Ading ada di folder `web`. Daftar barang dimuat dengan `fetch` dari API; tambah, ubah, dan hapus juga dikirim ke API. Tidak ada lagi penyimpanan data di `localStorage`. Untuk mencobanya, halaman bisa disajikan di `http://localhost:3000`, origin yang sudah diizinkan oleh CORS.
+Website di `p12/web` memakai data dari API PostgreSQL, bukan `localStorage`. Halaman menyediakan koleksi resep, pencarian judul, filter kategori dan kesulitan, detail resep, serta formulir tambah, ubah, dan hapus. Field resep mengikuti UTS: judul, kategori, daerah asal, waktu memasak, dan tingkat kesulitan.
 
 ### 4. Lampiran
 
-Repository latihan: [Adyoras/Tugas_PAW_124140041](https://github.com/Adyoras/Tugas_PAW_124140041). Diagram relasi kategori-item ditampilkan di atas. Lampiran PDF ini memuat tangkapan `/docs` saat `GET /items` mengembalikan `ODA-001` sebelum dan sesudah API direstart, serta halaman Mini POS yang memuat data dari PostgreSQL.
+Repository UTS: [Adyoras/uts-paw](https://github.com/Adyoras/uts-paw). PDF ini memuat bukti `/docs` untuk daftar resep sebelum dan sesudah API direstart serta halaman koleksi resep yang datanya berasal dari PostgreSQL.
 
 ## Catatan pengujian
 
-Tes otomatis API lulus (5 tes). Migrasi Alembic dan skenario `coba.py` juga sudah diuji. Sebagai tambahan, migrasi diterapkan pada PostgreSQL 17.12 lokal, UI Mini POS mengambil kategori dan barang melalui API, dan `GET /items` melalui `/docs` mengembalikan `ODA-001` baik sebelum maupun sesudah proses API direstart. Bukti visual ketiga langkah tersebut dilampirkan pada PDF.
+Tes otomatis API lulus. Migrasi Alembic dan skenario `coba.py` juga sudah diuji. Migrasi resep diuji pada SQLite dan PostgreSQL; UI koleksi resep mengambil data melalui API dan `/docs` tetap menampilkan resep UTS setelah API direstart. Bukti visual dilampirkan pada PDF.
