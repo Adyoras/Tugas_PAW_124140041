@@ -93,7 +93,7 @@ Migrasi berikutnya menambahkan kolom nullable `deskripsi` dan tabel umpan balik.
 
 ### 4. Data setelah server dimulai ulang
 
-POST menyimpan perubahan dengan commit ke database, jadi datanya seharusnya tetap ada setelah server dimulai ulang. Saya belum menguji restart PostgreSQL di sini; percobaan itu perlu dilakukan pada database lokal.
+Saya menguji persistensi memakai PostgreSQL 17.12 lokal. Setelah migrasi diterapkan dan item `ODA-001` tersedia, saya mengambil respons `GET /items` dari `/docs`, menghentikan lalu menjalankan kembali proses API, dan mengulang request. Respons sesudah restart tetap memuat `ODA-001`, sehingga data terbukti tersimpan di PostgreSQL, bukan hanya di memori proses API.
 
 ## Bagian 4 — Studi kasus Oda-Ading Mini POS
 
@@ -126,8 +126,8 @@ Halaman web Oda-Ading ada di folder `web`. Daftar barang dimuat dengan `fetch` d
 
 ### 4. Lampiran
 
-Repository latihan: [Adyoras/Tugas_PAW_124140041](https://github.com/Adyoras/Tugas_PAW_124140041). Diagram relasi ada di PDF ini. Bukti tangkapan halaman `/docs` dan data PostgreSQL setelah restart perlu diambil setelah API dijalankan dengan PostgreSQL lokal.
+Repository latihan: [Adyoras/Tugas_PAW_124140041](https://github.com/Adyoras/Tugas_PAW_124140041). Diagram relasi kategori-item ditampilkan di atas. Lampiran PDF ini memuat tangkapan `/docs` saat `GET /items` mengembalikan `ODA-001` sebelum dan sesudah API direstart, serta halaman Mini POS yang memuat data dari PostgreSQL.
 
 ## Catatan pengujian
 
-Tes otomatis API lulus (5 tes), migrasi Alembic berhasil diterapkan pada SQLite sementara, dan percobaan `coba.py` menunjukkan data bertahan setelah commit serta hilang tanpa commit. PostgreSQL dan browser tidak tersedia di lingkungan ini, jadi uji restart PostgreSQL dan screenshot `/docs` perlu diambil dari lingkungan praktikum.
+Tes otomatis API lulus (5 tes). Migrasi Alembic dan skenario `coba.py` juga sudah diuji. Sebagai tambahan, migrasi diterapkan pada PostgreSQL 17.12 lokal, UI Mini POS mengambil kategori dan barang melalui API, dan `GET /items` melalui `/docs` mengembalikan `ODA-001` baik sebelum maupun sesudah proses API direstart. Bukti visual ketiga langkah tersebut dilampirkan pada PDF.
