@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
-const KATEGORI = ["akademik", "administrasi", "kegiatan", "beasiswa", "lainnya"];
+const KATEGORI = ["Makanan Utama", "Kudapan"];
 
 export default function Ringkas() {
   const [teks, setTeks] = useState("");
@@ -75,10 +75,10 @@ export default function Ringkas() {
 
   return (
     <main style={{ maxWidth: 760, margin: "40px auto", padding: 20, fontFamily: "sans-serif", lineHeight: 1.5 }}>
-      <h1>Ringkas Pengumuman</h1>
-      <p>Tempel pengumuman 50–4100 karakter. Hasil AI adalah draf—periksa kembali sebelum dibagikan.</p>
+      <h1>Asisten Resep Masakan Nusantara</h1>
+      <p>Ringkas deskripsi resep dan dapatkan saran kategori sesuai koleksi UTS. Tempel 50–4100 karakter. Hasil AI adalah draf—periksa sebelum dipakai.</p>
       <form onSubmit={kirim}>
-        <label htmlFor="teks">Teks pengumuman</label>
+        <label htmlFor="teks">Deskripsi resep</label>
         <textarea
           id="teks"
           required
