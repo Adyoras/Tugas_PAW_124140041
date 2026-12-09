@@ -1,43 +1,70 @@
 # Hands-on 12 — PostgreSQL dan SQLAlchemy
 
-Membuat skema KRS, mengisi data, menyelesaikan latihan SQL berdasarkan NIM 124140041 (A=1, B=4), lalu memakai PostgreSQL melalui SQLAlchemy. API memakai `GET /matkul` dan `POST /matkul`; duplicate `kode` memberi 409, validasi SKS di luar 1–6 memberi 422.
+Folder ini berisi latihan KRS P12 dan studi kasus **Oda-Ading Mini POS** dari proyek Pertemuan 1. NIM saya `124140041`.
 
-## PostgreSQL dan latihan SQL
+## 1. Latihan SQL KRS
 
-Buat database `krs_124140041`, lalu dari folder repo jalankan:
+Buat database lalu jalankan schema, data awal, dan query latihan dari root folder `Tugas PAW`:
 
 ```sh
+createdb krs_124140041
 psql -d krs_124140041 -f p12/sql/schema.sql
 psql -d krs_124140041 -f p12/sql/seed.sql
 psql -d krs_124140041 -f p12/sql/answers.sql
 ```
 
-`answers.sql` memuat insert mahasiswa dan 4 KRS semester 3, query mata kuliah, update SKS, JOIN tiga tabel, serta rekap total SKS dengan `HAVING > 10` (`6+B`).
+`answers.sql` menambahkan data mahasiswa saya, tiga mata kuliah semester 3, query JOIN tiga tabel, update SKS Kerja Praktik, serta total SKS per mahasiswa yang lebih dari 6.
 
-## Menjalankan API
+## 2. Menjalankan API KRS dan Alembic
+
+API memakai tabel hasil migrasi Alembic. Gunakan database kosong terpisah dari database latihan SQL di atas:
 
 ```sh
+createdb krs_api_124140041
 cd p12/api
 python -m venv .venv
 # aktifkan .venv, lalu:
 pip install -r requirements.txt
 cp .env.example .env
-# sesuaikan DATABASE_URL dengan kredensial PostgreSQL lokal
+# atur DATABASE_URL di .env agar mengarah ke krs_api_124140041
 alembic upgrade head
 uvicorn app.main:app --reload
 ```
 
-Uji `http://localhost:8000/docs`. POST sukses 201. Data tetap tersimpan setelah server dimulai ulang karena menggunakan basis data, bukan list Python. Origin Next.js `http://localhost:3000` telah diizinkan.
+Dokumentasi tersedia di `http://localhost:8000/docs`. API KRS menyediakan GET, POST, PUT, dan DELETE. API POS memakai `/categories`, `/items`, dan `/items/{item_id}`. Data tersimpan di database; restart API tidak menghapusnya.
 
-## Alembic
-
-Migration `alembic/versions/20261209_01_perluas_matkul_dan_feedback.py` menambahkan `deskripsi` ke `matkul` dan tabel feedback untuk pengayaan P13. Jalankan `alembic upgrade head` setelah skema starter dibuat. Untuk mencoba autogenerate seperti di lembar tugas, ubah model, jalankan `alembic revision --autogenerate -m "deskripsi mata kuliah"`, tinjau migration, lalu `alembic upgrade head`.
-
-## Tes API (SQLite sementara)
+Untuk mencoba `coba.py`, dari folder `p12/api` jalankan:
 
 ```sh
-cd p12/api
+python coba.py
+python coba.py --insert-demo
+python coba.py --insert-demo --without-commit
+```
+
+Perintah pertama menampilkan mata kuliah 3 SKS berdasarkan nama. Perintah kedua menambahkan contoh dan commit transaksi; bila dijalankan lagi, data yang sama tidak ditambahkan ulang. Opsi terakhir mencontohkan perubahan tanpa commit.
+
+## 3. Studi kasus Oda-Ading Mini POS
+
+Skema POS terdiri dari tabel `kategori` dan `item`. Barang memiliki kode unik, nama, kategori, harga nonnegatif, dan stok nonnegatif. Relasi kategori ke barang adalah satu-ke-banyak; kategori yang masih dipakai barang tidak dapat dihapus dari database.
+
+Untuk membuka klien, API harus berjalan. Dari folder `p12/api`, jalankan server statis:
+
+```sh
+python -m http.server 3000 --directory ../web
+```
+
+Buka `http://localhost:3000`. Halaman menggunakan `fetch` ke API; tidak ada data yang disimpan di `localStorage`. CORS API mengizinkan origin `http://localhost:3000`.
+
+## 4. Tes
+
+Dari folder `p12/api`:
+
+```sh
 pytest
 ```
 
-Tes menggunakan SQLite in-memory; integrasi PostgreSQL perlu server lokal yang aktif.
+Tes menggunakan SQLite sementara, jadi tidak memerlukan server PostgreSQL. Untuk membuktikan persistensi pada PostgreSQL, jalankan migrasi, tambah data lewat `/docs`, hentikan lalu nyalakan API lagi, kemudian cari datanya kembali.
+
+## Berkas jawaban
+
+Jawaban ringkas tugas ada di `JAWABAN.md`. PDF lampiran lokal dibuat sebagai `124140041_TUGAS3_PEMWEB.pdf`; berkas PDF tersebut sengaja tidak dimasukkan ke Git.

@@ -1,13 +1,13 @@
 """Add course description and AI feedback storage.
 
 Revision ID: 20261209_01
-Revises:
+Revises: 20261208_00
 """
 from alembic import op
 import sqlalchemy as sa
 
 revision = "20261209_01"
-down_revision = None
+down_revision = "20261208_00"
 branch_labels = None
 depends_on = None
 

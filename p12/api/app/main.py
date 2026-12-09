@@ -1,4 +1,4 @@
-from fastapi import Depends, FastAPI, HTTPException, Query, status
+from fastapi import Depends, FastAPI, HTTPException, Query, Response, status
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.exc import IntegrityError
@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import Matkul
+from app.pos import router as pos_router
 
 app = FastAPI(title="API KRS dengan PostgreSQL", version="1.0.0")
 app.add_middleware(
@@ -14,6 +15,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.include_router(pos_router)
 
 
 class MatkulIn(BaseModel):
@@ -51,3 +53,29 @@ def tambah_matkul(data: MatkulIn, db: Session = Depends(get_db)) -> Matkul:
         raise HTTPException(status_code=409, detail="Kode mata kuliah sudah digunakan") from error
     db.refresh(item)
     return item
+
+
+@app.put("/matkul/{kode}", response_model=MatkulOut)
+def ubah_matkul(kode: str, data: MatkulIn, db: Session = Depends(get_db)) -> Matkul:
+    item = db.query(Matkul).filter(Matkul.kode == kode).first()
+    if item is None:
+        raise HTTPException(status_code=404, detail="Mata kuliah tidak ditemukan")
+    for field, value in data.model_dump().items():
+        setattr(item, field, value)
+    try:
+        db.commit()
+    except IntegrityError as error:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Kode mata kuliah sudah digunakan") from error
+    db.refresh(item)
+    return item
+
+
+@app.delete("/matkul/{kode}", status_code=status.HTTP_204_NO_CONTENT)
+def hapus_matkul(kode: str, db: Session = Depends(get_db)) -> Response:
+    item = db.query(Matkul).filter(Matkul.kode == kode).first()
+    if item is None:
+        raise HTTPException(status_code=404, detail="Mata kuliah tidak ditemukan")
+    db.delete(item)
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

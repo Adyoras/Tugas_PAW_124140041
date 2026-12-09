@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Oda-Ading | Mini POS</title>
+    <link rel="stylesheet" href="style.css" />
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <main class="page">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">TOKO ODA-ADING</p>
+          <h1>Daftar Barang</h1>
+          <p class="subtitle">Kelola kategori, harga, dan stok dari API.</p>
+        </div>
+        <span id="api-status" class="status">Menghubungkan ke API…</span>
+      </header>
+
+      <p id="message" class="message" role="status" aria-live="polite"></p>
+
+      <section class="card">
+        <h2>Tambah kategori</h2>
+        <form id="category-form" class="inline-form">
+          <label>Nama kategori
+            <input name="nama" required minlength="2" maxlength="80" placeholder="Contoh: Minuman" />
+          </label>
+          <label>Keterangan
+            <input name="deskripsi" maxlength="500" placeholder="Opsional" />
+          </label>
+          <button type="submit">Simpan kategori</button>
+        </form>
+      </section>
+
+      <section class="card">
+        <h2>Tambah barang</h2>
+        <form id="item-form" class="item-form">
+          <label>Kode
+            <input name="kode" required pattern="ODA-[0-9]{3}" placeholder="ODA-001" />
+          </label>
+          <label>Nama barang
+            <input name="nama" required minlength="2" maxlength="120" placeholder="Es Kopi Susu" />
+          </label>
+          <label>Kategori
+            <select name="kategori_id" id="category-select" required>
+              <option value="">Pilih kategori</option>
+            </select>
+          </label>
+          <label>Harga (Rp)
+            <input name="harga" required type="number" min="0" step="0.01" placeholder="18000" />
+          </label>
+          <label>Stok
+            <input name="stok" required type="number" min="0" step="1" value="0" />
+          </label>
+          <label class="wide">Keterangan
+            <input name="deskripsi" maxlength="1000" placeholder="Opsional" />
+          </label>
+          <button type="submit">Simpan barang</button>
+        </form>
+      </section>
+
+      <section class="card">
+        <div class="section-heading">
+          <div>
+            <h2>Barang toko</h2>
+            <p class="subtitle">Data dimuat dari PostgreSQL melalui FastAPI.</p>
+          </div>
+          <button id="refresh-button" class="secondary" type="button">Muat ulang</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Kode</th><th>Nama</th><th>Kategori</th><th>Harga</th><th>Stok</th><th>Aksi</th></tr>
+            </thead>
+            <tbody id="item-list"></tbody>
+          </table>
+        </div>
+        <p id="empty-state" class="empty" hidden>Belum ada barang. Tambahkan barang lewat formulir di atas.</p>
+      </section>
+    </main>
+  </body>
+</html>

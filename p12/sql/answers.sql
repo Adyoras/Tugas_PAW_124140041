@@ -1,4 +1,4 @@
--- NIM 124140041: A=1, B=4. Maka ambil 3 + (A mod 3) = 4 matkul.
+-- Data KRS pribadi untuk semester 3.
 INSERT INTO mahasiswa (nim, nama)
 VALUES ('124140041', 'Muhammad Aditya Dhani Putra')
 ON CONFLICT (nim) DO UPDATE SET nama = EXCLUDED.nama;
@@ -8,7 +8,7 @@ SELECT m.id, c.id, 3
 FROM mahasiswa AS m
 CROSS JOIN matkul AS c
 WHERE m.nim = '124140041'
-  AND c.kode IN ('IF25-22014', 'IF25-22017', 'IF25-21012', 'IF25-21020')
+  AND c.kode IN ('IF25-22014', 'IF25-22017', 'IF25-21012')
 ON CONFLICT DO NOTHING;
 
 -- SKS 3, urut nama.
@@ -30,11 +30,11 @@ JOIN matkul AS c ON c.id = k.matkul_id
 WHERE k.semester = 3
 ORDER BY m.nama, c.nama;
 
--- Total SKS per mahasiswa; ambang 6+B = 10.
+-- Total SKS per mahasiswa yang lebih dari 6.
 SELECT m.nim, m.nama, SUM(c.sks) AS total_sks
 FROM mahasiswa AS m
 JOIN krs AS k ON k.mahasiswa_id = m.id
 JOIN matkul AS c ON c.id = k.matkul_id
 GROUP BY m.nim, m.nama
-HAVING SUM(c.sks) > 10
+HAVING SUM(c.sks) > 6
 ORDER BY total_sks DESC;
