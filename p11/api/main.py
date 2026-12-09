@@ -22,4 +22,9 @@ def beranda() -> dict[str, str]:
     return {"pesan": "API KRS berjalan"}
 
 
+@app.get("/halo/{nama}")
+def halo(nama: str) -> dict[str, str]:
+    return {"pesan": f"Halo, {nama}!"}
+
+
 app.include_router(matkul_router)

@@ -29,7 +29,7 @@ class MatkulIn(BaseModel):
         return value
 
 
-class Matkul(MatkulIn):
+class MatkulOut(MatkulIn):
     pass
 
 
@@ -39,7 +39,7 @@ def require_key(x_kunci: Annotated[str | None, Header()] = None) -> None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="X-Kunci tidak valid")
 
 
-@router.get("", response_model=list[Matkul])
+@router.get("", response_model=list[MatkulOut])
 def daftar_matkul(
     sks: int | None = Query(default=None, ge=1, le=6),
     batas: int = Query(default=6, ge=1, le=100),
@@ -48,7 +48,7 @@ def daftar_matkul(
     return hasil[:batas]
 
 
-@router.get("/{kode}", response_model=Matkul)
+@router.get("/{kode}", response_model=MatkulOut)
 def detail_matkul(kode: str) -> dict[str, object]:
     for item in DATA:
         if item["kode"] == kode:
@@ -56,7 +56,7 @@ def detail_matkul(kode: str) -> dict[str, object]:
     raise HTTPException(status_code=404, detail="Mata kuliah tidak ditemukan")
 
 
-@router.post("", response_model=Matkul, status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_key)])
+@router.post("", response_model=MatkulOut, status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_key)])
 def tambah_matkul(data: MatkulIn) -> dict[str, object]:
     if any(item["kode"] == data.kode for item in DATA):
         raise HTTPException(status_code=409, detail="Kode mata kuliah sudah digunakan")
@@ -65,7 +65,7 @@ def tambah_matkul(data: MatkulIn) -> dict[str, object]:
     return item
 
 
-@router.put("/{kode}", response_model=Matkul, dependencies=[Depends(require_key)])
+@router.put("/{kode}", response_model=MatkulOut, dependencies=[Depends(require_key)])
 def ubah_matkul(kode: str, data: MatkulIn) -> dict[str, object]:
     index = next((i for i, item in enumerate(DATA) if item["kode"] == kode), None)
     if index is None:

@@ -20,9 +20,43 @@ def setup_function() -> None:
 
 
 def test_list_filters_by_sks_and_caps_default_at_six() -> None:
-    assert len(client.get("/matkul").json()) == 4
-    assert len(client.get("/matkul", params={"sks": 3}).json()) == 3
+    DATA.extend(
+        [
+            {"kode": "IF25-22020", "nama": "Pemrograman Web", "sks": 3},
+            {"kode": "IF25-22021", "nama": "Rekayasa Perangkat Lunak", "sks": 4},
+            {"kode": "IF25-22022", "nama": "Interaksi Manusia Komputer", "sks": 3},
+        ]
+    )
+    assert len(client.get("/matkul").json()) == 6
+    assert len(client.get("/matkul", params={"sks": 3}).json()) == 5
     assert client.get("/matkul", params={"batas": 1}).status_code == 200
+
+
+def test_home_greeting_and_cors() -> None:
+    assert client.get("/").json() == {"pesan": "API KRS berjalan"}
+    assert client.get("/halo/Dhani").json() == {"pesan": "Halo, Dhani!"}
+    response = client.get("/matkul", headers={"Origin": "http://localhost:3000"})
+    assert response.headers["access-control-allow-origin"] == "http://localhost:3000"
+
+
+def test_invalid_query_and_bodies_return_422() -> None:
+    query_response = client.get("/matkul", params={"sks": "tiga"})
+    assert query_response.status_code == 422
+    assert query_response.json()["detail"][0]["loc"] == ["query", "sks"]
+
+    invalid_payloads = [
+        ({"kode": "IFX-12345", "nama": "Pemrograman Web", "sks": 3}, "kode"),
+        ({"kode": "IF25-22050", "nama": "", "sks": 3}, "nama"),
+        ({"kode": "IF25-22050", "nama": "Pemrograman Web", "sks": 0}, "sks"),
+        ({"kode": "IF25-22050", "nama": "Pemrograman Web", "sks": 7}, "sks"),
+    ]
+    for payload, field in invalid_payloads:
+        response = client.post(
+            "/matkul", json=payload, headers={"X-Kunci": "test-secret"}
+        )
+        assert response.status_code == 422
+        assert response.json()["detail"][0]["loc"] == ["body", field]
+        assert response.json()["detail"][0]["msg"]
 
 
 def test_detail_returns_404_for_unknown_code() -> None:
