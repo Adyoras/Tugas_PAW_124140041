@@ -1,6 +1,6 @@
 # Jawaban Tugas Praktikum Minggu 11
 
-NIM saya `124140041`, digit terakhirnya 1, sehingga `A = 1` dan batas bawaan daftar mata kuliah adalah `5 + A = 6`.
+NIM: `124140041`, digit terakhirnya 1, sehingga `A = 1` dan batas bawaan daftar mata kuliah adalah `5 + A = 6`.
 
 ## Bagian 1 — Mengenal FastAPI dan Server Pertama
 
